@@ -47,42 +47,30 @@ const AuthContext = createContext<AuthContextType | null>(null);
 // ---------------------------------------------------------------------------
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<FirebaseUser | null>(null);
+  // Derive initial state from persisted auth (no synchronous setState in effect).
+  const [user, setUser] = useState<FirebaseUser | null>(
+    () => {
+      try {
+        return getAuthInstance().currentUser;
+      } catch {
+        return null;
+      }
+    },
+  );
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => {
+      try {
+        return !getAuthInstance().currentUser;
+      } catch {
+        return true;
+      }
+    },
+  );
   const [isAdmin, setIsAdmin] = useState(false);
 
-  // Initialize auth listener
-  useEffect(() => {
-    const auth = getAuthInstance();
-
-    // Check current user immediately
-    const currentUser = auth.currentUser;
-    if (currentUser) {
-      setUser(currentUser);
-      checkAdminStatus(currentUser);
-    }
-
-    // Subscribe to auth changes
-    const unsubscribe = onAuthStateChange(async (newUser) => {
-      setUser(newUser);
-      if (newUser) {
-        await checkAdminStatus(newUser);
-      } else {
-        setAdminUser(null);
-        setIsAdmin(false);
-      }
-      setIsLoading(false);
-    });
-
-    // If no user initially, stop loading
-    if (!currentUser) {
-      setIsLoading(false);
-    }
-
-    return unsubscribe;
-  }, []);
-
+  // Check custom claims or email — REMOVED frontend email comparison.
+  // Authorization is server-controlled via Firebase Custom Claims only.
   const checkAdminStatus = async (firebaseUser: FirebaseUser): Promise<void> => {
     try {
       const admin = await isCurrentUserAdmin();
@@ -121,6 +109,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsAdmin(false);
     }
   };
+
+  // Initialize auth listener
+  useEffect(() => {
+    const auth = getAuthInstance();
+
+    // Handle current user immediately (derived from fresh fetch)
+    const unsubscribe = onAuthStateChanged(async (newUser) => {
+      setUser(newUser);
+      if (newUser) {
+        await checkAdminStatus(newUser);
+      } else {
+        setAdminUser(null);
+        setIsAdmin(false);
+      }
+      setIsLoading(false);
+    });
+
+    return unsubscribe;
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     setIsLoading(true);

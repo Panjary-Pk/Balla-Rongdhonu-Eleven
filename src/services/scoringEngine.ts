@@ -395,10 +395,10 @@ export class ScoringEngine {
 
   private processDelivery(runEvent: RunEvent, isLegalDelivery: boolean): MatchEvent {
     // Update scores
-    this.updateInningsScore(runEvent);
-    this.updateBatterStats(runEvent);
-    this.updateBowlerStats(runEvent);
-    this.updatePartnership(runEvent);
+    this.updateInningsScore(runEvent, isLegalDelivery);
+    this.updateBatterStats(runEvent, isLegalDelivery);
+    this.updateBowlerStats(runEvent, isLegalDelivery);
+    this.updatePartnership(runEvent, isLegalDelivery);
     this.handleStrikeRotation(runEvent);
     this.handleWickets(runEvent);
 

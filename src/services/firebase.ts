@@ -177,13 +177,9 @@ export async function isCurrentUserAdmin(): Promise<boolean> {
   const user = getCurrentUser();
   if (!user) return false;
 
-  // Check custom claims or email
-  const adminEmail = import.meta.env.VITE_ADMIN_EMAIL;
-  if (adminEmail && user.email === adminEmail) {
-    return true;
-  }
-
-  // Check custom claims
+  // Authorization is server-controlled via Firebase Custom Claims.
+  // Admin privileges must be assigned with the Firebase Admin SDK
+  // (see docs/ADMIN_SETUP.md). Never rely on frontend email comparisons.
   try {
     const idTokenResult = await user.getIdTokenResult();
     return idTokenResult.claims.admin === true;
